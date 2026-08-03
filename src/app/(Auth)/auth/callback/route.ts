@@ -21,8 +21,15 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (error) {
       console.error("Code exchange error:", error)
-      // Optionally, redirect to a more specific error page or include error info
-      return NextResponse.redirect(new URL('/error?source=code_exchange', siteUrl))
+      const source =
+        error.code === 'over_request_rate_limit' || error.status === 429
+          ? 'rate_limit'
+          : 'code_exchange'
+      const errorUrl = new URL('/error', siteUrl)
+      errorUrl.searchParams.set('source', source)
+      if (error.message) errorUrl.searchParams.set('message', error.message)
+      if (next !== '/workspace/profile') errorUrl.searchParams.set('next', next)
+      return NextResponse.redirect(errorUrl)
     }
     await ensureCurrentSupagateMember(() => supabase.auth.getUser())
     return NextResponse.redirect(toRedirectUrl(next, siteUrl))
@@ -40,12 +47,25 @@ export async function GET(request: Request) {
 
     if (error) {
       console.error(`${type} verification error:`, error)
-      return NextResponse.redirect(new URL('/error?source=otp_verify', siteUrl))
+      const source =
+        error.code === 'over_request_rate_limit' ||
+        error.code === 'over_email_send_rate_limit' ||
+        error.status === 429
+          ? 'rate_limit'
+          : 'otp_verify'
+      const errorUrl = new URL('/error', siteUrl)
+      errorUrl.searchParams.set('source', source)
+      if (error.message) errorUrl.searchParams.set('message', error.message)
+      if (next !== '/workspace/profile') errorUrl.searchParams.set('next', next)
+      return NextResponse.redirect(errorUrl)
     }
     await ensureCurrentSupagateMember(() => supabase.auth.getUser())
     return NextResponse.redirect(toRedirectUrl(next, siteUrl))
   }
 
   console.warn("Callback received with unhandled parameters:", requestUrl.searchParams.toString())
-  return NextResponse.redirect(new URL('/error?source=unknown_callback', siteUrl))
+  const unknownUrl = new URL('/error', siteUrl)
+  unknownUrl.searchParams.set('source', 'unknown_callback')
+  if (next !== '/workspace/profile') unknownUrl.searchParams.set('next', next)
+  return NextResponse.redirect(unknownUrl)
 }

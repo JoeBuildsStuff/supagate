@@ -36,7 +36,16 @@ export default async function VerifyOTPPage({   searchParams,
 
     if (error) {
       console.log("otp-verification-error", error)
-      redirect('/error')
+      const source =
+        error.code === 'over_request_rate_limit' ||
+        error.code === 'over_email_send_rate_limit' ||
+        error.status === 429
+          ? 'rate_limit'
+          : 'otp_verify'
+      const params = new URLSearchParams({ source })
+      if (error.message) params.set('message', error.message)
+      if (next) params.set('next', next)
+      redirect(`/error?${params.toString()}`)
     }
 
     redirect(sanitizeRedirectTarget(next))

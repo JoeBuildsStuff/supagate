@@ -57,7 +57,7 @@ export async function signInWithMagicLink(formData: FormData) {
     if (error.code === 'over_email_send_rate_limit' && error.message) {
       redirect(appendNextParam(`/login?error=rate_limit&message=${encodeURIComponent(error.message)}&email=${encodeURIComponent(result.data.email)}`, next))
     }
-    redirect('/error')
+    redirect(appendNextParam('/error?source=auth', next))
   }
 
   revalidatePath('/', 'layout')
@@ -82,7 +82,7 @@ export async function signInWithGoogle(formData: FormData) {
 
   if (error) {
     console.log("google-signin-error", error)
-    redirect('/error')
+    redirect(appendNextParam('/error?source=auth', next))
   }
 
   if (data.url) {
@@ -109,7 +109,7 @@ export async function signInWithGithub(formData: FormData) {
 
   if (error) {
     console.log("github-signin-error", error)
-    redirect('/error')
+    redirect(appendNextParam('/error?source=auth', next))
   }
 
   if (data.url) {
@@ -147,7 +147,7 @@ export async function signInWithOTP(formData: FormData) {
     if (error.code === 'over_email_send_rate_limit' && error.message) {
       redirect(appendNextParam(`/login?error=rate_limit&message=${encodeURIComponent(error.message)}&email=${encodeURIComponent(result.data.email)}`, next))
     }
-    redirect('/error')
+    redirect(appendNextParam('/error?source=auth', next))
   }
 
   await setPostAuthRedirect(next)
