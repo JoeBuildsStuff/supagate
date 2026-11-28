@@ -1,4 +1,6 @@
-import { createClient } from '@/utils/supabase/server'
+import { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { enhanceCookieOptions } from '@/utils/cookie-domain'
 import { getOriginalRequestUrl } from '@/utils/forward-auth-url'
 import { getSiteUrl } from '@/utils/site-url'
 import { isBrowserNavigation } from '@/utils/request-kind'
@@ -13,7 +15,8 @@ import { NextResponse, type NextRequest } from 'next/server'
  *
  * Response contract (see docs/restricted-access-denial-ux.md):
  * - Allowed request           → 200 with X-User-* identity headers.
- * - Unauthenticated request   → 302 redirect to /login?next=<original url>.
+ * - Unauthenticated navigation → 302 redirect to /login?next=<original url>.
+ * - Unauthenticated API request → 401 JSON with reason: sign_in_required.
  * - Authenticated but denied:
  *     - Browser navigation     → 302 redirect to /access-denied (friendly page).
  *     - API / non-browser      → 403 JSON { authenticated, authorized, reason }.
@@ -24,10 +27,33 @@ import { NextResponse, type NextRequest } from 'next/server'
  * app, and reason server-side and never trusts these params for any decision.
  */
 export async function GET(request: NextRequest) {
-  const supabase = await createClient()
+  const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = []
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (cookies) => { pendingCookies.push(...cookies) },
+      },
+    }
+  )
+  function respond(response: NextResponse) {
+    response.headers.set('Cache-Control', 'private, no-store')
+    for (const { name, value, options } of pendingCookies) {
+      response.cookies.set(name, value, enhanceCookieOptions(options))
+    }
+    return response
+  }
+  const navigation = isBrowserNavigation(request)
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser()
+
+  if (error && (isAuthRetryableFetchError(error) || error.status === 429 || (error.status ?? 0) >= 500)) {
+    return respond(NextResponse.json({ reason: 'auth_unavailable' }, { status: 503 }))
+  }
 
   if (user) {
     const decision = await decideForwardAuthAccess(request, user)
@@ -45,23 +71,23 @@ export async function GET(request: NextRequest) {
         },
       })
 
-      if (isBrowserNavigation(request)) {
+      if (navigation) {
         const deniedUrl = new URL('/access-denied', getSiteUrl(request))
         deniedUrl.searchParams.set('reason', decision.reason)
         if (decision.app?.id) {
           deniedUrl.searchParams.set('app', decision.app.id)
         }
 
-        return NextResponse.redirect(deniedUrl.toString(), { status: 302 })
+        return respond(NextResponse.redirect(deniedUrl, { status: 302 }))
       }
 
-      return NextResponse.json(
+      return respond(NextResponse.json(
         { authenticated: true, authorized: false, reason: decision.reason },
         { status: decision.status }
-      )
+      ))
     }
 
-    return NextResponse.json(
+    return respond(NextResponse.json(
       { authenticated: true, authorized: true, userId: user.id },
       {
         status: 200,
@@ -71,11 +97,18 @@ export async function GET(request: NextRequest) {
           'X-Supagate-Role': decision.member.role,
         },
       }
-    )
+    ))
+  }
+
+  if (!navigation) {
+    return respond(NextResponse.json(
+      { authenticated: false, authorized: false, reason: 'sign_in_required' },
+      { status: 401 }
+    ))
   }
 
   const loginUrl = new URL('/login', getSiteUrl(request))
   loginUrl.searchParams.set('next', getOriginalRequestUrl(request))
 
-  return NextResponse.redirect(loginUrl.toString(), { status: 302 })
+  return respond(NextResponse.redirect(loginUrl, { status: 302 }))
 }

@@ -27,7 +27,7 @@ export function isBrowserNavigation(request: NextRequest): boolean {
 
   const fetchMode = headers.get('sec-fetch-mode')?.trim().toLowerCase()
   const fetchDest = headers.get('sec-fetch-dest')?.trim().toLowerCase()
-  if (fetchMode === 'navigate' && fetchDest === 'document') return true
+  if (fetchMode) return fetchMode === 'navigate' && fetchDest === 'document'
 
   if (accept.includes('text/html')) return true
 

@@ -1,7 +1,9 @@
-import { type NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/utils/supabase/middleware'
 
 export async function middleware(request: NextRequest) {
+  // The forward-auth route owns its refresh and writes cookies to its response.
+  if (request.nextUrl.pathname === '/api/auth/verify') return NextResponse.next()
   return await updateSession(request)
 }
 

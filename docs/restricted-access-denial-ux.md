@@ -80,7 +80,9 @@ Content negotiation must be explicit and predictable.
 - Browser document navigation: redirect to the access-denied page.
 - API or non-browser request: return `403` JSON using the existing response
   shape.
-- Unauthenticated request: continue redirecting browser users to login.
+- Unauthenticated browser navigation: redirect to login with the original page as the return target.
+- Unauthenticated API or non-browser request: return `401` JSON with reason `sign_in_required`.
+- Temporary Auth service or rate limit failure: return `503` so the client can retry.
 - Successful forward-auth request: continue returning `200` with the existing
   identity headers.
 
