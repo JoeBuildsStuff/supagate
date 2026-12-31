@@ -4,11 +4,15 @@ import { enhanceCookieOptions } from '@/utils/cookie-domain'
 import { getOriginalRequestUrl } from '@/utils/forward-auth-url'
 import { getSiteUrl } from '@/utils/site-url'
 import { isBrowserNavigation } from '@/utils/request-kind'
+import { createSharedRefreshFetch } from '@/utils/supabase/shared-refresh-fetch'
 import {
   decideForwardAuthAccess,
   logSupagateAuditEvent,
 } from '@/lib/supagate/policy'
 import { NextResponse, type NextRequest } from 'next/server'
+
+// Module scope: simultaneous requests must share the same renewals.
+const sharedRefreshFetch = createSharedRefreshFetch()
 
 /**
  * Traefik forward-auth endpoint.
@@ -17,6 +21,7 @@ import { NextResponse, type NextRequest } from 'next/server'
  * - Allowed request           → 200 with X-User-* identity headers.
  * - Unauthenticated navigation → 302 redirect to /login?next=<original url>.
  * - Unauthenticated API request → 401 JSON with reason: sign_in_required.
+ * - Supabase rate limited or down → 503 JSON; the session cookies are kept.
  * - Authenticated but denied:
  *     - Browser navigation     → 302 redirect to /access-denied (friendly page).
  *     - API / non-browser      → 403 JSON { authenticated, authorized, reason }.
@@ -36,6 +41,7 @@ export async function GET(request: NextRequest) {
         getAll: () => request.cookies.getAll(),
         setAll: (cookies) => { pendingCookies.push(...cookies) },
       },
+      global: { fetch: sharedRefreshFetch },
     }
   )
   function respond(response: NextResponse) {
@@ -52,6 +58,9 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   if (error && (isAuthRetryableFetchError(error) || error.status === 429 || (error.status ?? 0) >= 500)) {
+    // supabase-js clears the session on a 429. The session may still be good, so
+    // keep the browser's cookies. A completed renewal has values and is sent.
+    if (!pendingCookies.some(({ value }) => value)) pendingCookies.length = 0
     return respond(NextResponse.json({ reason: 'auth_unavailable' }, { status: 503 }))
   }
 
