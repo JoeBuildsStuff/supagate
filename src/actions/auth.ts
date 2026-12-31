@@ -1,5 +1,6 @@
 'use server'
 
+import { requestAnotherEmail } from '@/utils/resend-email'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
@@ -38,7 +39,6 @@ export async function signInWithMagicLink(formData: FormData) {
   })
 
   if (!result.success) {
-    console.log("validation-error", result.error)
     redirect(appendNextParam('/login?error=validation&message=Invalid email format.', next))
   }
 
@@ -53,7 +53,6 @@ export async function signInWithMagicLink(formData: FormData) {
   })
 
   if (error) {
-    console.log("magic-link-error", error)
     if (error.code === 'over_email_send_rate_limit' && error.message) {
       redirect(appendNextParam(`/login?error=rate_limit&message=${encodeURIComponent(error.message)}&email=${encodeURIComponent(result.data.email)}`, next))
     }
@@ -61,7 +60,6 @@ export async function signInWithMagicLink(formData: FormData) {
   }
 
   revalidatePath('/', 'layout')
-  await setPostAuthRedirect(next)
   redirect(appendNextParam(`/verify-email?email=${encodeURIComponent(result.data.email)}`, next))
 }
 
@@ -81,7 +79,6 @@ export async function signInWithGoogle(formData: FormData) {
   })
 
   if (error) {
-    console.log("google-signin-error", error)
     redirect(appendNextParam('/error?source=auth', next))
   }
 
@@ -108,7 +105,6 @@ export async function signInWithGithub(formData: FormData) {
   })
 
   if (error) {
-    console.log("github-signin-error", error)
     redirect(appendNextParam('/error?source=auth', next))
   }
 
@@ -119,7 +115,16 @@ export async function signInWithGithub(formData: FormData) {
   revalidatePath('/', 'layout')
 }
 
-// Add OTP specific function
+export async function resendEmail(_previous: { message: string; cooldown: number }, formData: FormData) {
+  const parsed = authSchema.safeParse({ email: formData.get('email') })
+  if (!parsed.success) return { message: 'Enter a valid email on the sign-in page.', cooldown: 0 }
+
+  const supabase = await createClient()
+  const result = await requestAnotherEmail(supabase.auth, parsed.data.email, buildAuthCallbackUrl())
+  if (result.sent) await setPostAuthRedirect(String(formData.get('next') ?? ''))
+  return { message: result.message, cooldown: result.cooldown }
+}
+
 export async function signInWithOTP(formData: FormData) {
   'use server'
   
@@ -131,7 +136,6 @@ export async function signInWithOTP(formData: FormData) {
   })
 
   if (!result.success) {
-    console.log("validation-error", result.error)
     redirect(appendNextParam('/login?error=validation&message=Invalid email format.', next))
   }
 
@@ -143,7 +147,6 @@ export async function signInWithOTP(formData: FormData) {
   })
 
   if (error) {
-    console.log("otp-error", error)
     if (error.code === 'over_email_send_rate_limit' && error.message) {
       redirect(appendNextParam(`/login?error=rate_limit&message=${encodeURIComponent(error.message)}&email=${encodeURIComponent(result.data.email)}`, next))
     }
@@ -167,7 +170,6 @@ export async function signInWithPassword(formData: FormData) {
   const next = formData.get('next') as string | null;
 
   if (!result.success) {
-    console.log("validation-error", result.error)
     // Construct a more user-friendly error message
     const errorMessages = result.error.issues.map(e => e.message).join(', ')
     let redirectUrl = `/login/password?error=validation&message=${encodeURIComponent(errorMessages)}`;
@@ -182,7 +184,6 @@ export async function signInWithPassword(formData: FormData) {
     password: result.data.password,
   })
   if (error) {
-    console.log("password-signin-error", error)
     let redirectUrl = `/login/password?error=auth&message=${encodeURIComponent(error.message)}&email=${encodeURIComponent(result.data.email)}`;
     if (next) {
       redirectUrl += `&next=${encodeURIComponent(next)}`;
@@ -206,7 +207,6 @@ export async function signUpWithPassword(formData: FormData) {
   })
 
   if (!result.success) {
-    console.log("validation-error", result.error)
     const errorMessages = result.error.issues.map(e => e.message).join(', ')
     redirect(`/signup/password?error=validation&message=${encodeURIComponent(errorMessages)}`)
   }
@@ -220,7 +220,6 @@ export async function signUpWithPassword(formData: FormData) {
   })
 
   if (error) {
-    console.log("password-signup-error", error)
     redirect(`/signup/password?error=auth&message=${encodeURIComponent(error.message)}&email=${encodeURIComponent(result.data.email)}`)
   }
 
@@ -239,7 +238,6 @@ export async function requestPasswordReset(formData: FormData) {
   })
 
   if (!result.success) {
-    console.log("validation-error", result.error)
     redirect(`/login/password/reset?error=validation&message=Invalid email format.&email=${encodeURIComponent(formData.get('email') as string || '')}`)
   }
 
@@ -248,7 +246,6 @@ export async function requestPasswordReset(formData: FormData) {
   })
 
   if (error) {
-    console.log("password-reset-request-error", error)
     // It's good practice to not confirm if an email address is registered or not during password reset for security.
     // However, Supabase might return specific errors we can handle, like rate limits.
     if (error.code === 'over_email_send_rate_limit' && error.message) {
@@ -282,7 +279,6 @@ export async function updateUserPassword(formData: FormData) {
   })
 
   if (!result.success) {
-    console.log("validation-error", result.error.flatten().fieldErrors)
     const errorMessages = result.error.issues.map(e => e.message).join(', ')
     // It's important to redirect back to the update-password page with the error
     redirect(`/update-password?error=validation_error&message=${encodeURIComponent(errorMessages)}`)
@@ -293,7 +289,6 @@ export async function updateUserPassword(formData: FormData) {
   })
 
   if (error) {
-    console.log("update-password-error", error)
     redirect(`/update-password?error=update_error&message=${encodeURIComponent(error.message)}`)
   }
 
@@ -307,11 +302,7 @@ export async function signOut() {
   'use server'
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signOut({ scope: 'global' })
-
-  if (error && !/session missing/i.test(error.message)) {
-    console.error('signOut error:', error)
-  }
+  await supabase.auth.signOut({ scope: 'global' })
 
   await clearSupabaseAuthCookies()
   revalidatePath('/', 'layout')

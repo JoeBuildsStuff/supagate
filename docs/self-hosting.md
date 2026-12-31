@@ -52,7 +52,6 @@ services:
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
       - NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
-      - RESEND_API_KEY=${RESEND_API_KEY}
       - HEALTH_CHECK_TOKEN=${HEALTH_CHECK_TOKEN}
       - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
       - SUPAGATE_ADMIN_EMAILS=${SUPAGATE_ADMIN_EMAILS}
@@ -71,10 +70,9 @@ Use `.env.example` as the template.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/publishable key. Baked into the browser bundle when building the image. |
 | `NEXT_PUBLIC_SITE_URL` | Public origin, for redirects and URL validation. |
 | `COOKIE_DOMAIN` | Optional parent cookie domain, e.g. `.example.com`, for cross-subdomain sessions. |
-| `RESEND_API_KEY` | Server-side Resend key for email sending. |
 | `HEALTH_CHECK_TOKEN` | Bearer token for protected health-check requests. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase key used by Supagate admin/policy code. Never expose this in browser code. |
-| `SUPAGATE_ADMIN_EMAILS` | Comma-separated email allowlist for bootstrapping Supagate admins on login. |
+| `SUPAGATE_ADMIN_EMAILS` | Verified emails eligible to create the first admin on initial registration. |
 
 `NEXT_PUBLIC_*` values are not secret. They are intentionally visible to
 browsers and must be supplied at image build time. Runtime values should match
@@ -118,10 +116,10 @@ After migrations and env vars are in place, sign in with an email listed in
 /workspace/admin
 ```
 
-Supagate auto-creates a member row for signed-in users. Emails in
-`SUPAGATE_ADMIN_EMAILS` are bootstrapped as `admin`; all other new users are
-created as active `member` users and can access only apps marked `universal`
-until they receive direct or group access to restricted apps.
+The first verified email in the bootstrap list to register while no admin exists
+becomes an admin. All later registrations start as members. Manage existing roles
+in Members. Keep at least one active admin. Universal apps are available to active
+members and restricted apps require a direct or group grant.
 
 ## GitHub Actions Setup
 

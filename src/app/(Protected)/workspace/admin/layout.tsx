@@ -36,7 +36,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <SupagateAdminDenied
         email={access.user?.email ?? null}
         member={access.member}
-        adminEmailMatched={access.adminEmailMatched}
         error={access.error}
       />
     )

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
 import { createClient } from '@/utils/supabase/server'
@@ -153,20 +154,14 @@ export async function updateSupagateMember(formData: FormData) {
   const role = z.enum(['admin', 'member']).parse(formString(formData, 'role'))
   const status = z.enum(['active', 'disabled']).parse(formString(formData, 'status'))
 
-  const { error } = await supagateSchema()
-    .from('members')
-    .update({ role, status })
-    .eq('user_id', userId)
-
-  if (error) throw error
-
-  await logSupagateAuditEvent({
-    eventType: 'member.updated',
-    actorUserId: actor.user_id,
-    targetUserId: userId,
-    message: 'Updated member role or status.',
-    metadata: { role, status },
+  const { data, error } = await supagateSchema().rpc('change_member', {
+    p_actor: actor.user_id,
+    p_target: userId,
+    p_role: role,
+    p_status: status,
   })
+  if (error) throw error
+  if (data === false) redirect('/workspace/admin/members?error=last_admin')
 
   revalidateAdmin()
 }

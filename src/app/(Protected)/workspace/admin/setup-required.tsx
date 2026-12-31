@@ -20,7 +20,7 @@ export function SupagateSetupRequired() {
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-muted-foreground">
           <p>
-            Add <code>SUPABASE_SERVICE_ROLE_KEY</code> and <code>SUPAGATE_ADMIN_EMAILS</code> to
+            Add <code>SUPABASE_SERVICE_ROLE_KEY</code> to
             your local environment, then restart the dev server.
           </p>
           <p>
@@ -36,12 +36,10 @@ export function SupagateSetupRequired() {
 export function SupagateAdminDenied({
   email,
   member,
-  adminEmailMatched,
   error,
 }: {
   email: string | null
   member: SupagateMember | null
-  adminEmailMatched: boolean
   error?: string | null
 }) {
   const schemaExposureError = error?.includes('PGRST106') || error?.includes('The schema must be one of')
@@ -74,10 +72,7 @@ export function SupagateAdminDenied({
                 <dt className="font-medium text-foreground">Supagate status</dt>
                 <dd><code>{member.status}</code></dd>
               </div>
-              <div>
-                <dt className="font-medium text-foreground">Admin email matched</dt>
-                <dd><code>{adminEmailMatched ? 'yes' : 'no'}</code></dd>
-              </div>
+
             </dl>
           ) : (
             <p>No Supagate member row could be loaded for this user.</p>
@@ -99,8 +94,7 @@ export function SupagateAdminDenied({
             </div>
           )}
           <p>
-            To bootstrap admin access, make sure this exact email is included in{' '}
-            <code>SUPAGATE_ADMIN_EMAILS</code>, then reload or sign in again.
+            Ask an active administrator to review your role and status in Members.
           </p>
         </CardContent>
       </Card>

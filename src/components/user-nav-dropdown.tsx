@@ -38,7 +38,7 @@ export default function UserNavDropdown({ user: serverUser }: UserNavDropdownPro
   const { user: clientUser, loading: loadingUser } = useAuth()
 
   // Server session is authoritative; client auth supplements live updates when available.
-  const appUser = clientUser ? userFromAuth(clientUser) : serverUser
+  const appUser = clientUser ? { ...userFromAuth(clientUser), name: serverUser.name } : serverUser
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>

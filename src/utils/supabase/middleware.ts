@@ -39,10 +39,11 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  console.log('From middleware: user:', user)
 
   if (
     !user &&
+    request.nextUrl.pathname !== '/error' &&
+    request.nextUrl.pathname !== '/error/' &&
     !request.nextUrl.pathname.startsWith('/login') &&
     !request.nextUrl.pathname.startsWith('/auth') &&
     !request.nextUrl.pathname.startsWith('/signup') &&
@@ -52,7 +53,6 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/_next')
   ) {
     // no user, potentially respond by redirecting the user to the login page
-    console.log('From middleware: no user, redirecting to login')
     const loginUrl = new URL('/login', getSiteUrl(request))
     loginUrl.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search)
     return NextResponse.redirect(loginUrl)

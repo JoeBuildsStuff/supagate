@@ -20,15 +20,13 @@ export async function GET(request: Request) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (error) {
-      console.error("Code exchange error:", error)
       const source =
         error.code === 'over_request_rate_limit' || error.status === 429
           ? 'rate_limit'
           : 'code_exchange'
       const errorUrl = new URL('/error', siteUrl)
       errorUrl.searchParams.set('source', source)
-      if (error.message) errorUrl.searchParams.set('message', error.message)
-      if (next !== '/workspace/profile') errorUrl.searchParams.set('next', next)
+      if (next !== '/workspace') errorUrl.searchParams.set('next', next)
       return NextResponse.redirect(errorUrl)
     }
     await ensureCurrentSupagateMember(() => supabase.auth.getUser())
@@ -46,7 +44,6 @@ export async function GET(request: Request) {
     })
 
     if (error) {
-      console.error(`${type} verification error:`, error)
       const source =
         error.code === 'over_request_rate_limit' ||
         error.code === 'over_email_send_rate_limit' ||
@@ -55,17 +52,15 @@ export async function GET(request: Request) {
           : 'otp_verify'
       const errorUrl = new URL('/error', siteUrl)
       errorUrl.searchParams.set('source', source)
-      if (error.message) errorUrl.searchParams.set('message', error.message)
-      if (next !== '/workspace/profile') errorUrl.searchParams.set('next', next)
+      if (next !== '/workspace') errorUrl.searchParams.set('next', next)
       return NextResponse.redirect(errorUrl)
     }
     await ensureCurrentSupagateMember(() => supabase.auth.getUser())
     return NextResponse.redirect(toRedirectUrl(next, siteUrl))
   }
 
-  console.warn("Callback received with unhandled parameters:", requestUrl.searchParams.toString())
   const unknownUrl = new URL('/error', siteUrl)
   unknownUrl.searchParams.set('source', 'unknown_callback')
-  if (next !== '/workspace/profile') unknownUrl.searchParams.set('next', next)
+  if (next !== '/workspace') unknownUrl.searchParams.set('next', next)
   return NextResponse.redirect(unknownUrl)
 }

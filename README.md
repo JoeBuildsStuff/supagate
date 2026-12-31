@@ -6,7 +6,6 @@ Traefik-compatible forward-auth endpoint for protecting personal homelab
 services behind one shared Supabase login.
 
 The app is designed to run as a single container. Public browser-facing values
-are baked into the Next.js bundle at build time, while secrets such as Resend
 and health-check tokens are injected at runtime.
 
 ## What It Provides
@@ -16,7 +15,6 @@ and health-check tokens are injected at runtime.
 - `/api/auth/verify` for Traefik forward-auth with host-level app policy
 - `/workspace/admin` for app, member, group, and audit management
 - `/api/health` for authenticated health checks
-- Optional Resend email integration
 - Docker image publishing through GitHub Actions
 
 ## Documentation
@@ -51,7 +49,6 @@ Start from [.env.example](./.env.example). The required values are:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `NEXT_PUBLIC_SITE_URL`
-- `RESEND_API_KEY`
 - `HEALTH_CHECK_TOKEN`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `SUPAGATE_ADMIN_EMAILS`
@@ -63,6 +60,15 @@ override that inference.
 Apply the SQL migrations in `supabase/migrations` before using the admin UI or
 forward-auth policy layer. Supagate stores access policy in the `supagate`
 schema and uses a server-only Supabase service role key to read/write it.
+
+Only the first verified, listed email to register while no admin exists becomes
+an admin. Subsequent role changes are managed in Members. Editing the environment
+list never promotes or demotes existing accounts. Promote a second active admin
+before disabling or demoting the last one.
+
+Run `pnpm test` on Node 24 and `bash tests/database.sh` with Docker to check
+the policy and concurrent decisions. The publish workflow requires both.
+Apply new migrations before publishing the corresponding image.
 
 ## Deployment Summary
 
@@ -79,4 +85,3 @@ equivalent updater if you want unattended container updates.
 ## Current TODOs
 
 - Finish password reset verification.
-- Finish custom email templates with Resend React Email.

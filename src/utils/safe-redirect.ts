@@ -19,18 +19,20 @@ function getAllowedHostSuffix(): string | null {
 /** Validate post-login redirect targets to prevent open redirects. */
 export function sanitizeRedirectTarget(
   next: string | null | undefined,
-  fallback = '/workspace/profile'
+  fallback = '/workspace'
 ): string {
   if (!next?.trim()) return fallback
 
   const trimmed = next.trim()
 
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !/[\\\u0000-\u001f]/.test(trimmed)) {
     return trimmed
   }
 
   try {
     const url = new URL(trimmed)
+    if (url.username || url.password) return fallback
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.origin === new URL(getSiteUrl()).origin)) return fallback
     const suffix = getAllowedHostSuffix()
     const siteHostname = process.env.NEXT_PUBLIC_SITE_URL
       ? new URL(process.env.NEXT_PUBLIC_SITE_URL).hostname

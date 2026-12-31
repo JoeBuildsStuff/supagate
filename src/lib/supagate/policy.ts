@@ -1,7 +1,7 @@
 import 'server-only'
 
 import type { User } from '@supabase/supabase-js'
-import { type NextRequest } from 'next/server'
+import type { NextRequest } from 'next/server'
 
 import { supagateSchema } from '@/lib/supagate/admin-client'
 import type {
@@ -57,9 +57,6 @@ export async function ensureSupagateMember(user: User): Promise<SupagateMember> 
 
   const db = supagateSchema()
   const email = user.email.toLowerCase()
-  const adminEmails = getAdminEmailSet()
-  const shouldBeAdmin = adminEmails.has(email)
-
   const { data: existing, error: readError } = await db
     .from('members')
     .select('*')
@@ -69,32 +66,21 @@ export async function ensureSupagateMember(user: User): Promise<SupagateMember> 
   if (readError) throw readError
 
   if (!existing) {
-    const { data: created, error: createError } = await db
-      .from('members')
-      .insert({
-        user_id: user.id,
-        email,
-        role: shouldBeAdmin ? 'admin' : 'member',
-        status: 'active',
-      })
-      .select('*')
-      .single()
+    const { data: created, error: createError } = await db.rpc('register_member', {
+      p_user: user.id,
+      p_email: email,
+      p_bootstrap: Boolean(user.email_confirmed_at) && getAdminEmailSet().has(email),
+    }).single()
 
     if (createError) throw createError
     return created as SupagateMember
   }
 
-  const updates: Partial<SupagateMember> = {}
-  if (existing.email !== email) updates.email = email
-  if (shouldBeAdmin && existing.role !== 'admin') updates.role = 'admin'
-
-  if (Object.keys(updates).length === 0) {
-    return existing as SupagateMember
-  }
+  if (existing.email === email) return existing as SupagateMember
 
   const { data: updated, error: updateError } = await db
     .from('members')
-    .update(updates)
+    .update({ email })
     .eq('user_id', user.id)
     .select('*')
     .single()
@@ -165,52 +151,19 @@ export async function logSupagateAuditEvent(input: {
   }
 }
 
-/**
- * Whether a member can reach a restricted app via a direct grant or group
- * membership. Universal apps are always accessible to active members and are
- * reported as accessible here too. Mirrors the access logic inside
- * `decideForwardAuthAccess`; kept as a shared helper so the access-denied page
- * can re-verify denial without duplicating the check.
- */
 export async function memberHasAppAccess(
   member: SupagateMember,
   app: SupagateApp
 ): Promise<boolean> {
+  if (!app.enabled || member.status !== 'active') return false
   if (app.access_mode === 'universal') return true
 
-  const db = supagateSchema()
-  const [{ data: directAccess, error: directError }, { data: memberGroups, error: groupsError }] =
-    await Promise.all([
-      db
-        .from('app_user_access')
-        .select('user_id')
-        .eq('app_id', app.id)
-        .eq('user_id', member.user_id)
-        .maybeSingle(),
-      db.from('group_members').select('group_id').eq('user_id', member.user_id),
-    ])
-
-  if (directError) throw directError
-  if (groupsError) throw groupsError
-
-  if (directAccess) return true
-
-  const groupIds = (memberGroups ?? []).map(row => row.group_id as string)
-
-  if (groupIds.length > 0) {
-    const { data: groupAccess, error: groupAccessError } = await db
-      .from('app_group_access')
-      .select('group_id')
-      .eq('app_id', app.id)
-      .in('group_id', groupIds)
-      .limit(1)
-      .maybeSingle()
-
-    if (groupAccessError) throw groupAccessError
-    if (groupAccess) return true
-  }
-
-  return false
+  const { data, error } = await supagateSchema().rpc('can_open', {
+    p_user: member.user_id,
+    p_app: app.id,
+  })
+  if (error) throw error
+  return data === true
 }
 
 export async function decideForwardAuthAccess(

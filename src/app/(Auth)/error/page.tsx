@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { appendNextParam } from '@/utils/safe-redirect'
+import { appendNextParam, sanitizeRedirectTarget } from '@/utils/safe-redirect'
 
 type ErrorSource =
   | 'rate_limit'
@@ -139,12 +139,7 @@ export default async function AuthErrorPage({
   const source = parseSource(
     typeof params.source === 'string' ? params.source : undefined
   )
-  const next = typeof params.next === 'string' ? params.next : null
-  const message =
-    typeof params.message === 'string'
-      ? decodeURIComponent(params.message)
-      : null
-
+  const next = typeof params.next === 'string' ? sanitizeRedirectTarget(params.next) : null
   const copy = getErrorCopy(source)
   const Icon = copy.icon
   const loginHref = appendNextParam('/login', next)
@@ -177,11 +172,6 @@ export default async function AuthErrorPage({
             </AlertDescription>
           </Alert>
 
-          {message && (
-            <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-              Details: {message}
-            </p>
-          )}
         </CardContent>
 
         <CardFooter className="flex flex-col gap-3">

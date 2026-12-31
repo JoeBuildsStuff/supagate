@@ -49,6 +49,7 @@ async function requireAdmin(): Promise<SupagateMember> {
 }
 
 function revalidateRequests() {
+  revalidatePath('/workspace')
   revalidatePath('/workspace/admin')
   revalidatePath('/workspace/admin/requests')
   revalidatePath('/workspace/admin/audit')
@@ -146,57 +147,14 @@ export async function cancelSupagateAccessRequest(formData: FormData) {
   revalidateRequests()
 }
 
-/**
- * Admin: approve a pending request. Grants direct access via app_user_access
- * (the authoritative grant) and marks the request approved. Re-approval is
- * safe — the grant insert ignores conflicts and the request row is never the
- * grant itself.
- */
 export async function approveSupagateAccessRequest(formData: FormData) {
   const actor = await requireAdmin()
   const id = z.string().uuid().parse(formString(formData, 'id'))
-  const db = supagateSchema()
-
-  const { data: req, error: readError } = await db
-    .from('access_requests')
-    .select('*')
-    .eq('id', id)
-    .eq('status', 'pending')
-    .maybeSingle()
-
-  if (readError) throw readError
-  if (!req) return
-
-  const appId = req.app_id as string
-  const userId = req.user_id as string
-
-  // Authoritative direct grant. onConflict ignore so re-approval is idempotent.
-  const { error: grantError } = await db
-    .from('app_user_access')
-    .upsert({ app_id: appId, user_id: userId }, { onConflict: 'app_id,user_id', ignoreDuplicates: true })
-
-  if (grantError) throw grantError
-
-  const { error: updateError } = await db
-    .from('access_requests')
-    .update({
-      status: 'approved',
-      decided_by: actor.user_id,
-      decided_at: new Date().toISOString(),
-    })
-    .eq('id', id)
-
-  if (updateError) throw updateError
-
-  await logSupagateAuditEvent({
-    eventType: 'access.request.approved',
-    actorUserId: actor.user_id,
-    targetUserId: userId,
-    appId,
-    message: 'Approved access request and granted direct app access.',
-    metadata: { requestId: id },
+  const { error } = await supagateSchema().rpc('approve_request', {
+    p_actor: actor.user_id,
+    p_request: id,
   })
-
+  if (error) throw error
   revalidateRequests()
 }
 

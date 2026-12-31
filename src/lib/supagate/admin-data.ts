@@ -7,7 +7,6 @@ import { createClient } from '@/utils/supabase/server'
 import {
   assertCurrentUserIsAdmin,
   ensureSupagateMember,
-  getAdminEmailSet,
 } from '@/lib/supagate/policy'
 import { supagateSchema } from '@/lib/supagate/admin-client'
 import { errorToMessage } from '@/lib/supagate/errors'
@@ -46,23 +45,18 @@ export const getSupagateAdminAccess = cache(async () => {
       state: 'signed_out' as const,
       user: null,
       member: null,
-      adminEmailMatched: false,
       error: null,
     }
   }
 
   try {
     const member = await ensureSupagateMember(user)
-    const adminEmailMatched = user.email
-      ? getAdminEmailSet().has(user.email.toLowerCase())
-      : false
 
     if (member.status === 'active' && member.role === 'admin') {
       return {
         state: 'admin' as const,
         user,
         member,
-        adminEmailMatched,
         error: null,
       }
     }
@@ -71,7 +65,6 @@ export const getSupagateAdminAccess = cache(async () => {
       state: 'denied' as const,
       user,
       member,
-      adminEmailMatched,
       error: null,
     }
   } catch (error) {
@@ -79,7 +72,6 @@ export const getSupagateAdminAccess = cache(async () => {
       state: 'error' as const,
       user,
       member: null,
-      adminEmailMatched: false,
       error: errorToMessage(error),
     }
   }

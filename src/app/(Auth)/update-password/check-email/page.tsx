@@ -34,15 +34,15 @@ export default async function CheckEmailForPasswordResetPage({
               </div>
             </div>
             <p className="text-center mb-2">A password reset link has been sent to:</p>
-            <p className="text-center font-medium text-lg mb-4 break-all">{email ? decodeURIComponent(email as string) : "your email address"}</p>
+            <p className="text-center font-medium text-lg mb-4 break-all">{email ? String(email) : "your email address"}</p>
             <p className="text-center text-muted-foreground text-sm">
               Please check your inbox (and spam folder) and click the link to reset your password.
             </p>
           </div>
 
           <form action={requestPasswordReset} className="flex flex-col items-center">
-            <input type="hidden" name="email" value={email ? decodeURIComponent(email as string) : ''} />
-           {/* TODO: add resend button functionality */}
+            <input type="hidden" name="email" value={email ? String(email) : ''} />
+
             <Button variant="default" className="">
               <RotateCcw className="h-4 w-4" />
               Resend Password Reset Link
@@ -52,7 +52,7 @@ export default async function CheckEmailForPasswordResetPage({
         <CardFooter className="flex flex-col items-center justify-center text-sm">
             <p className="text-muted-foreground">
                 Opened the link and updated your password?{' '}
-                <Link href="/support" className="text-primary hover:underline hover:text-primary/80 transition-colors">
+                <Link href="/login" className="text-primary hover:underline hover:text-primary/80 transition-colors">
                     Sign In
                 </Link>
             </p>

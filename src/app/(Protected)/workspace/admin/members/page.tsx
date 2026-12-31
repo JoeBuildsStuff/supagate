@@ -12,10 +12,15 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-export default async function SupagateMembersPage() {
+export default async function SupagateMembersPage({ searchParams }: {
+  searchParams: Promise<{ error?: string }>
+}) {
   if (!isSupagateAdminConfigured()) return null
 
   const members = await listSupagateMembers()
+
+  const { error } = await searchParams
+  const activeAdmins = members.filter(m => m.role === 'admin' && m.status === 'active')
 
   return (
     <div className="space-y-4">
@@ -26,6 +31,7 @@ export default async function SupagateMembersPage() {
         </p>
       </div>
 
+      {error === 'last_admin' && <p role="alert">Promote another active admin before changing the last one.</p>}
       <Table>
         <TableHeader>
           <TableRow>
@@ -52,7 +58,9 @@ export default async function SupagateMembersPage() {
               </TableCell>
               <TableCell>{new Date(member.created_at).toLocaleDateString()}</TableCell>
               <TableCell>
-                <form action={updateSupagateMember} className="flex flex-wrap items-center gap-2">
+                 {activeAdmins.length === 1 && activeAdmins[0].user_id === member.user_id ? (
+                  <span className="text-muted-foreground">Last active admin</span>
+                ) : <form action={updateSupagateMember} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="user_id" value={member.user_id} />
                   <select
                     name="role"
@@ -71,7 +79,7 @@ export default async function SupagateMembersPage() {
                     <option value="disabled">Disabled</option>
                   </select>
                   <Button type="submit" size="sm">Save</Button>
-                </form>
+                </form>}
               </TableCell>
             </TableRow>
           ))}

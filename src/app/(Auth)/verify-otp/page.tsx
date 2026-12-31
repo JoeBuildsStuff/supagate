@@ -1,3 +1,5 @@
+import { ResendCode } from './resend-code'
+import { clearPostAuthRedirect } from '@/utils/post-auth-redirect.server'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,21 +23,23 @@ export default async function VerifyOTPPage({   searchParams,
   const { email, next: nextParam } = await searchParams
   const next = typeof nextParam === 'string' ? nextParam : null
 
+  if (typeof email !== 'string' || !email) redirect('/login')
+  const address = email
+
   async function verifyOTP(formData: FormData) {
     'use server'
-    
+
     const supabase = await createClient()
     const token = formData.get('token') as string
     const next = formData.get('next') as string | null
-    
+
     const { error } = await supabase.auth.verifyOtp({
-      email: email as string,
+      email: address,
       token,
       type: 'email'
     })
 
     if (error) {
-      console.log("otp-verification-error", error)
       const source =
         error.code === 'over_request_rate_limit' ||
         error.code === 'over_email_send_rate_limit' ||
@@ -43,17 +47,12 @@ export default async function VerifyOTPPage({   searchParams,
           ? 'rate_limit'
           : 'otp_verify'
       const params = new URLSearchParams({ source })
-      if (error.message) params.set('message', error.message)
       if (next) params.set('next', next)
       redirect(`/error?${params.toString()}`)
     }
 
+    await clearPostAuthRedirect()
     redirect(sanitizeRedirectTarget(next))
-  }
-
-  async function resendOTP() {
-    'use server'
-    console.log("Resend OTP to:", email)
   }
 
   return (
@@ -82,7 +81,7 @@ export default async function VerifyOTPPage({   searchParams,
             <p className="text-center mb-2">Enter the 6-digit code sent to:</p>
             <p className="text-center font-medium mb-4">{email}</p>
             <p className="text-center text-xs text-muted-foreground px-6">
-                Didn&apos;t receive a code? The code will expire in 10 minutes.
+                Use the newest code in your inbox.
               </p>
           </div>
           <form>
@@ -112,22 +111,14 @@ export default async function VerifyOTPPage({   searchParams,
               </Button>
             </div>
           </form>
-          <form action={resendOTP} className="">
-            <Button 
-              type="submit" 
-              variant="outline"
-              className="w-full"
-            >
-              Resend Code
-            </Button>
-          </form>
+          <ResendCode email={email} next={next} />
           </div>
         </CardContent>
         <CardFooter className="flex flex-row items-center justify-center">
           <div className="text-center text-sm text-muted-foreground flex flex-row items-center justify-center gap-2">
             Need help?{' '}
-            <Link href="/support" className="text-primary underline hover:text-primary/80 transition-colors">
-              Contact support
+            <Link href="/login" className="text-primary underline hover:text-primary/80 transition-colors">
+              Try another method
             </Link>
           </div>
         </CardFooter>

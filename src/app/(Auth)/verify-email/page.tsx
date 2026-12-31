@@ -1,12 +1,9 @@
+import { ResendCode } from '../verify-otp/resend-code'
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
-
 import Link from "next/link";
-import { signInWithMagicLink } from '@/actions/auth';
-import { ArrowLeft, Mail, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-
+import { ArrowLeft, Mail } from "lucide-react";
 
 export default async function VerifyEmailPage({
   searchParams,
@@ -14,7 +11,7 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
 
-  const { email } = await searchParams
+  const { email, next } = await searchParams
 
   return (
     <div className="flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
@@ -22,7 +19,7 @@ export default async function VerifyEmailPage({
 
         {/* card header */}
         <CardHeader className="space-y-1">
-        <Link href="/login" className="text-sm text-muted-foreground flex flex-row items-center gap-2 mb-4">
+        <Link href={typeof next === 'string' ? '/login?next=' + encodeURIComponent(next) : '/login'} className="text-sm text-muted-foreground flex flex-row items-center gap-2 mb-4">
               <ArrowLeft className="h-4 w-4" />
               back to login
             </Link>
@@ -47,20 +44,17 @@ export default async function VerifyEmailPage({
         </p>
       </div>
 
-
-        {/* resend verification link button */}
-        <div className="flex justify-center items-center">
-        <Button variant="default" className="" formAction={signInWithMagicLink}>
-          <RotateCcw className="h-4 w-4" />Resend Verification Link 
-        </Button></div>
+        {typeof email === 'string' && (
+          <ResendCode email={email} next={typeof next === 'string' ? next : null} link />
+        )}
         </CardContent>
 
         {/* no account sign up link */}
         <CardFooter className="flex flex-row items-center justify-center">
           <div className="text-center text-sm text-muted-foreground flex flex-row items-center justify-center gap-2">
             Need help?{' '}
-            <Link href="/support" className="text-primary hover:underline hover:text-primary/80 transition-colors">
-              Contact support
+            <Link href="/login" className="text-primary hover:underline hover:text-primary/80 transition-colors">
+              Try another method
             </Link>
           </div>
         </CardFooter>

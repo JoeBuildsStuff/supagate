@@ -1,4 +1,4 @@
-import { type NextRequest } from 'next/server'
+import type { NextRequest } from 'next/server'
 
 export function getSiteUrl(request?: Request | NextRequest): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
