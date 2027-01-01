@@ -9,7 +9,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-title: "Next SupaGate",
+title: "SupaGate",
 description: "A NextJS Authentication System with Supabase",
 };
 
@@ -28,7 +28,7 @@ return (
         disableTransitionOnChange
       >
         <AuthProvider>
-          <div className="flex flex-col h-screen mx-2 mt-2">
+          <div className="flex min-h-screen flex-col px-2">
             <MainNavHeader />
             {children}
           </div>

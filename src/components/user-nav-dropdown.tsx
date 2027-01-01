@@ -43,7 +43,7 @@ export default function UserNavDropdown({ user: serverUser }: UserNavDropdownPro
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button className="rounded-full w-10 h-10 p-0 overflow-hidden" variant="outline">
+        <Button className="rounded-full w-8 h-8 p-0 overflow-hidden" variant="outline">
           {loadingUser && !serverUser ? (
             <UserIcon className="w-5 h-5" />
           ) : appUser.imageUrl ? (
@@ -55,7 +55,7 @@ export default function UserNavDropdown({ user: serverUser }: UserNavDropdownPro
           <span className="sr-only">Open user menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[320px] rounded-xl" align="end" forceMount>
+      <DropdownMenuContent className="w-[min(320px,calc(100vw-2rem))] rounded-xl" align="end" forceMount>
         <div className="flex flex-col">
           {/* Accounts section */}
           <div className="p-4">
