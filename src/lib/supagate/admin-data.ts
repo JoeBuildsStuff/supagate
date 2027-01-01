@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 
 import { createClient } from '@/utils/supabase/server'
 import {
-  assertCurrentUserIsAdmin,
+  isActiveAdmin,
   ensureSupagateMember,
 } from '@/lib/supagate/policy'
 import { supagateSchema } from '@/lib/supagate/admin-client'
@@ -18,21 +18,6 @@ import type {
   SupagateGroup,
   SupagateMember,
 } from './types'
-
-export const requireSupagateAdmin = cache(async () => {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) redirect('/login')
-
-  try {
-    return await assertCurrentUserIsAdmin(user)
-  } catch {
-    redirect('/workspace')
-  }
-})
 
 export const getSupagateAdminAccess = cache(async () => {
   const supabase = await createClient()
@@ -52,7 +37,7 @@ export const getSupagateAdminAccess = cache(async () => {
   try {
     const member = await ensureSupagateMember(user)
 
-    if (member.status === 'active' && member.role === 'admin') {
+    if (isActiveAdmin(member)) {
       return {
         state: 'admin' as const,
         user,
@@ -76,6 +61,14 @@ export const getSupagateAdminAccess = cache(async () => {
     }
   }
 })
+
+// Pages can render in parallel with the layout. Check before loading privileged data.
+export async function requireSupagateAdmin() {
+  const access = await getSupagateAdminAccess()
+  if (access.state === 'signed_out') redirect('/login')
+  if (access.state !== 'admin') redirect('/workspace')
+  return access.member
+}
 
 export async function listSupagateApps(): Promise<SupagateApp[]> {
   const { data, error } = await supagateSchema()

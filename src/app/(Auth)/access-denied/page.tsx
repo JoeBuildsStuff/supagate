@@ -106,7 +106,7 @@ export default async function AccessDeniedPage({
   const recovery = (
     <div className="flex flex-wrap items-center gap-2">
       <Button asChild variant="outline" size="sm">
-        <Link href={homeHref}>Go to your workspace</Link>
+        <Link href={homeHref}>Go to My Apps</Link>
       </Button>
       <form action={signOut}>
         <Button type="submit" variant="ghost" size="sm">

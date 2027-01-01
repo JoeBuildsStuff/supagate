@@ -1,4 +1,4 @@
-import { listSupagateAuditEvents } from '@/lib/supagate/admin-data'
+import { requireSupagateAdmin, listSupagateAuditEvents } from '@/lib/supagate/admin-data'
 import { isSupagateAdminConfigured } from '@/lib/supagate/admin-client'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -12,6 +12,7 @@ import {
 
 export default async function SupagateAuditPage() {
   if (!isSupagateAdminConfigured()) return null
+  await requireSupagateAdmin()
 
   const events = await listSupagateAuditEvents()
 

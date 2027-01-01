@@ -33,10 +33,10 @@ export function Preferences({ name, hosts, decisions }: {
         </label>
         <label className="flex items-center gap-3">
           <input type="checkbox" name="decisions" checked={showDecisions} onChange={e => setShowDecisions(e.target.checked)} />
-          Show recent access decisions in my workspace
+          Show recent access decisions on My Apps
         </label>
         <div className="flex items-center gap-3">
-          <Button disabled={pending}>{pending ? 'Saving…' : 'Save settings'}</Button>
+          <Button disabled={pending}>{pending ? 'Saving…' : 'Save profile'}</Button>
           <p role="status" className="text-sm">{pending ? '' : message}</p>
         </div>
       </form>

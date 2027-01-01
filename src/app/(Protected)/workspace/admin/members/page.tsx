@@ -1,5 +1,5 @@
 import { updateSupagateMember } from '@/lib/supagate/admin-actions'
-import { listSupagateMembers } from '@/lib/supagate/admin-data'
+import { requireSupagateAdmin, listSupagateMembers } from '@/lib/supagate/admin-data'
 import { isSupagateAdminConfigured } from '@/lib/supagate/admin-client'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ export default async function SupagateMembersPage({ searchParams }: {
   searchParams: Promise<{ error?: string }>
 }) {
   if (!isSupagateAdminConfigured()) return null
+  await requireSupagateAdmin()
 
   const members = await listSupagateMembers()
 

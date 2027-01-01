@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import {
+  requireSupagateAdmin,
   listSupagateApps,
   listSupagateAuditEvents,
   listSupagateMembers,
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button'
 
 export default async function SupagateAdminPage() {
   if (!isSupagateAdminConfigured()) return null
+  await requireSupagateAdmin()
 
   const [apps, members, auditEvents] = await Promise.all([
     listSupagateApps(),

@@ -2,7 +2,7 @@ import {
   approveSupagateAccessRequest,
   denySupagateAccessRequest,
 } from '@/lib/supagate/access-request-actions'
-import { listSupagateAccessRequests } from '@/lib/supagate/admin-data'
+import { requireSupagateAdmin, listSupagateAccessRequests } from '@/lib/supagate/admin-data'
 import { isSupagateAdminConfigured } from '@/lib/supagate/admin-client'
 import type { SupagateAccessRequestStatus } from '@/lib/supagate/types'
 import { Badge } from '@/components/ui/badge'
@@ -28,6 +28,7 @@ const statusBadgeVariant: Record<
 
 export default async function SupagateRequestsPage() {
   if (!isSupagateAdminConfigured()) return null
+  await requireSupagateAdmin()
 
   const requests = await listSupagateAccessRequests()
 

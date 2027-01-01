@@ -4,6 +4,7 @@ import {
   updateSupagateAppAccess,
 } from '@/lib/supagate/admin-actions'
 import {
+  requireSupagateAdmin,
   listAppAccessIds,
   listSupagateApps,
   listSupagateGroups,
@@ -19,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 
 export default async function SupagateAppsPage() {
   if (!isSupagateAdminConfigured()) return null
+  await requireSupagateAdmin()
 
   const [apps, members, groups, accessByApp] = await Promise.all([
     listSupagateApps(),

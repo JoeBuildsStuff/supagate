@@ -4,6 +4,7 @@ import {
   updateSupagateGroupMembers,
 } from '@/lib/supagate/admin-actions'
 import {
+  requireSupagateAdmin,
   listGroupMemberIds,
   listSupagateGroups,
   listSupagateMembers,
@@ -17,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea'
 
 export default async function SupagateGroupsPage() {
   if (!isSupagateAdminConfigured()) return null
+  await requireSupagateAdmin()
 
   const [groups, members, groupMembers] = await Promise.all([
     listSupagateGroups(),

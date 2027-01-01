@@ -42,7 +42,7 @@ registerHooks({
     return resolve(specifier, context)
   },
 })
-const { decideForwardAuthAccess, ensureSupagateMember } = await import('../src/lib/supagate/policy.ts')
+const { assertCurrentUserIsAdmin, decideForwardAuthAccess, ensureSupagateMember, isActiveAdmin } = await import('../src/lib/supagate/policy.ts')
 const { sanitizeRedirectTarget, appendNextParam } = await import('../src/utils/safe-redirect.ts')
 
 function decide(host) {
@@ -92,5 +92,18 @@ test('sign-in retry keeps the original app and rejects unsafe destinations', () 
   assert.equal(sanitizeRedirectTarget(retry.searchParams.get('next')), target)
   for (const invalid of ['//elsewhere.test', '/\\elsewhere.test', 'https://elsewhere.test', 'http://photos.example.org', 'https://user@photos.example.org']) {
     assert.equal(sanitizeRedirectTarget(invalid), '/workspace')
+  }
+})
+
+test('only active admins get admin navigation and server access', async () => {
+  for (const role of ['admin', 'member']) {
+    for (const status of ['active', 'disabled']) {
+      member.role = role
+      member.status = status
+      const allowed = role === 'admin' && status === 'active'
+      assert.equal(isActiveAdmin(member), allowed)
+      if (allowed) assert.equal(await assertCurrentUserIsAdmin(user), member)
+      else await assert.rejects(assertCurrentUserIsAdmin(user), /active admin/)
+    }
   }
 })

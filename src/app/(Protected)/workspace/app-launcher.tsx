@@ -33,7 +33,7 @@ import { cn } from '@/lib/utils'
 type App = Pick<SupagateApp, 'id' | 'name' | 'host'>
 type Group = (typeof groups)[number]
 type Shortcuts = { favorites: string[]; recent: string[] }
-const groups = ['My apps', 'Server and tools', 'APIs'] as const
+const groups = ['My Apps', 'Server and tools', 'APIs'] as const
 
 // Mirror the home launcher’s icons. Only the server-provided grants supply links.
 const catalogue = new Map<string, [LucideIcon, Group?, string?]>([
@@ -58,7 +58,7 @@ const catalogue = new Map<string, [LucideIcon, Group?, string?]>([
 ])
 
 function describe(app: App) {
-  const [Icon = AppWindow, group = 'My apps', path = ''] =
+  const [Icon = AppWindow, group = 'My Apps', path = ''] =
     catalogue.get(app.host.split('.')[0]) ?? []
   return { ...app, Icon, group, href: 'https://' + app.host + path }
 }

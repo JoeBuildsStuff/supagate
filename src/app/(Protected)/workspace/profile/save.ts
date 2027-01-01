@@ -9,7 +9,7 @@ export async function savePreferences(_previous: string, form: FormData) {
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return 'Please sign in again to save your settings.'
+  if (!user) return 'Please sign in again to save your profile.'
   const { error } = await supabase.auth.updateUser({
     data: {
       full_name: name,
@@ -17,7 +17,7 @@ export async function savePreferences(_previous: string, form: FormData) {
       show_decisions: form.has('decisions'),
     },
   })
-  if (error) return 'Could not save your settings. Please try again.'
+  if (error) return 'Could not save your profile. Please try again.'
   revalidatePath('/workspace', 'layout')
-  return 'Settings saved.'
+  return 'Profile saved.'
 }

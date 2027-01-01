@@ -100,10 +100,14 @@ export async function ensureCurrentSupagateMember(getUser: () => Promise<{
   return await ensureSupagateMember(user)
 }
 
+export function isActiveAdmin(member: SupagateMember) {
+  return member.status === 'active' && member.role === 'admin'
+}
+
 export async function assertCurrentUserIsAdmin(user: User): Promise<SupagateMember> {
   const member = await ensureSupagateMember(user)
 
-  if (member.status !== 'active' || member.role !== 'admin') {
+  if (!isActiveAdmin(member)) {
     throw new Error('Supagate admin access requires an active admin member.')
   }
 
